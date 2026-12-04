@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Window Tint promo</title>
+<style>
+	:root { --ui: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif; --mono: "SF Mono", Menlo, monospace; }
+	* { box-sizing: border-box; }
+	html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0a0a0d; font-family: var(--ui); color: #f2f2f5; }
+	#glow { position: absolute; inset: 0; pointer-events: none; }
+	#stage { position: absolute; inset: 0; }
+
+	/* Captions */
+	.caption { position: absolute; left: 0; right: 0; top: 70px; text-align: center; }
+	.caption h1 { margin: 0; font-size: 64px; font-weight: 700; letter-spacing: -1.5px; }
+	.caption p { margin: 14px 0 0; font-size: 30px; color: #9c9ca8; font-weight: 400; }
+	.brand { display: inline-flex; align-items: center; gap: 22px; }
+	.brand img { width: 84px; height: 84px; }
+
+	/* VS Code window mock, themed like GitHub Dark / GitHub Light */
+	.win.gh-dark { --text: #e1e4e8; --muted: #959da5; --editor: #24292e; --side: #1f2428; --line: #1b1f23; --sel: #39414a; --icons: #e1e4e899; --icons-on: #e1e4e8; --tab-top: #f9826c; --ln: #444d56; --js: #cbcb41;
+		--k: #f97583; --s: #9ecbff; --f: #b392f0; --v: #79b8ff; --c: #6a737d; --t: #b392f0; --p: #e1e4e8; --h: #79b8ff; --pal: #2f363d; --pal-input: #24292e; --pal-sel: #39414a; }
+	.win.gh-light { --text: #24292e; --muted: #6a737d; --editor: #ffffff; --side: #f6f8fa; --line: #e1e4e8; --sel: #e2e5e9; --icons: #24292e80; --icons-on: #24292e; --tab-top: #f9826c; --ln: #1b1f234d; --js: #b08800;
+		--k: #d73a49; --s: #032f62; --f: #6f42c1; --v: #005cc5; --c: #6a737d; --t: #22863a; --p: #24292e; --h: #005cc5; --pal: #fafbfc; --pal-input: #ffffff; --pal-sel: #e2e5e9; }
+	.win { position: absolute; left: 0; top: 0; width: 800px; height: 520px; transform-origin: 0 0; border-radius: 12px; overflow: hidden;
+		background: var(--editor); color: var(--text); box-shadow: 0 30px 80px #000000b0, 0 0 0 1px #ffffff14; display: flex; flex-direction: column; }
+	.titlebar { height: 34px; flex: none; display: flex; align-items: center; position: relative; border-bottom: 1px solid var(--tb-border); background: var(--tb); }
+	.lights { display: flex; gap: 8px; padding-left: 14px; }
+	.lights i { width: 12px; height: 12px; border-radius: 50%; }
+	.lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+	.title { position: absolute; left: 0; right: 0; text-align: center; font-size: 13px; color: var(--text); }
+	.body { flex: 1; display: flex; min-height: 0; }
+	.activity { width: 48px; flex: none; background: var(--ab); border-right: 1px solid var(--ab-border); display: flex; flex-direction: column; align-items: center; gap: 22px; padding-top: 14px; }
+	.activity svg { width: 24px; height: 24px; stroke: var(--icons); fill: none; stroke-width: 1.6; }
+	.activity svg.on { stroke: var(--icons-on); }
+	.sidebar { width: 190px; flex: none; background: var(--side); border-right: 1px solid var(--line); font-size: 12.5px; color: var(--text); }
+	.sb-head { padding: 10px 18px 8px; font-size: 11px; letter-spacing: 0.6px; color: var(--muted); }
+	.sb-proj { padding: 3px 10px; font-weight: 700; font-size: 11px; letter-spacing: 0.4px; }
+	.sb-row { padding: 3px 10px 3px calc(14px + var(--indent, 0px)); white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+	.sb-row.sel { background: var(--sel); }
+	.sb-row b { font-weight: 400; color: var(--icon); font-size: 11px; width: 14px; text-align: center; }
+	.editor { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--editor); position: relative; }
+	.tabs { height: 35px; flex: none; background: var(--side); display: flex; border-bottom: 1px solid var(--line); }
+	.tab { padding: 0 16px; display: flex; align-items: center; font-size: 13px; color: var(--text); background: var(--editor); border-top: 1px solid var(--tab-top); }
+	.code { padding-top: 8px; font-family: var(--mono); font-size: 13px; line-height: 20px; white-space: pre; }
+	.ln { display: inline-block; width: 44px; text-align: right; padding-right: 18px; color: var(--ln); }
+	.k { color: var(--k); } .s { color: var(--s); } .f { color: var(--f); } .v { color: var(--v); } .c { color: var(--c); } .t { color: var(--t); } .p { color: var(--p); } .h { color: var(--h); font-weight: 700; }
+	.statusbar { height: 24px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 12px; font-size: 12px; color: var(--text); background: var(--sb); border-top: 1px solid var(--sb-border); }
+	.statusbar .right { margin-left: auto; display: flex; gap: 18px; }
+
+	/* Command palette */
+	.palette { position: absolute; left: 50%; top: 6px; width: 520px; margin-left: -260px; background: var(--pal); border-radius: 8px; box-shadow: 0 12px 40px #000000cc, 0 0 0 1px #ffffff1f; padding: 6px; opacity: 0; transform-origin: 50% 0; }
+	.pal-input { height: 30px; border-radius: 4px; border: 1px solid #0366d6; background: var(--pal-input); display: flex; align-items: center; padding: 0 8px; font-size: 13px; color: var(--text); }
+	.pal-input .cursor { width: 1px; height: 16px; background: var(--text); margin-left: 1px; }
+	.pal-item { margin-top: 4px; padding: 6px 8px; border-radius: 4px; font-size: 13px; color: var(--text); display: flex; justify-content: space-between; }
+	.pal-item.active { background: var(--pal-sel); }
+	.pal-item .hint { color: var(--muted); font-size: 12px; }
+
+	/* Project labels under windows */
+	.chip { position: absolute; font-size: 24px; font-weight: 600; padding: 8px 18px; border-radius: 999px; background: #15151a; box-shadow: 0 0 0 1px #ffffff14; display: flex; align-items: center; gap: 12px; opacity: 0; }
+	.chip i { width: 14px; height: 14px; border-radius: 50%; }
+
+	/* Feature cards */
+	.card { position: absolute; top: 400px; width: 520px; height: 300px; border-radius: 22px; background: #131318; box-shadow: 0 0 0 1px #ffffff12, 0 30px 70px #00000090; overflow: hidden; opacity: 0; }
+	.card .strip { height: 56px; display: flex; align-items: center; gap: 8px; padding-left: 20px; border-bottom: 3px solid var(--accent); background: var(--tint); }
+	.card .strip i { width: 12px; height: 12px; border-radius: 50%; background: var(--strip-text); opacity: 0.35; }
+	.card .strip span { margin-left: 14px; font-size: 18px; color: var(--strip-text); }
+	.card h2 { margin: 44px 40px 0; font-size: 40px; letter-spacing: -0.8px; }
+	.card p { margin: 18px 40px 0; font-size: 25px; line-height: 1.45; color: #a3a3ae; }
+
+	/* End card */
+	#end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
+	#end img { width: 220px; height: 220px; }
+	#end h1 { margin: 28px 0 0; font-size: 104px; letter-spacing: -3px; }
+	#end .tag { margin-top: 10px; font-size: 38px; color: #a3a3ae; }
+	#end .install { margin-top: 56px; font-family: var(--mono); font-size: 32px; padding: 22px 40px; border-radius: 16px; background: #15151a; box-shadow: 0 0 0 1px #ffffff1a; }
+	#end .install span { color: #6e7681; }
+	#end .stores { margin-top: 30px; font-size: 26px; color: #8a8a96; }
+</style>
+</head>
+<body>
+<canvas id="glow" width="1920" height="1080"></canvas>
+<div id="stage"></div>
+
+<script>var module = { exports: {} };</script>
+<script src="../src/color.js"></script>
+<script>
+'use strict';
+const TintColor = module.exports;
+const DURATION = 34;
+const INTENSITY = 0.22;
+const BORDER_OPACITY = 0.7;
+
+/** Bar and border colors of GitHub Dark and GitHub Light, the bases the tint is laid over. */
+const THEMES = {
+	dark: { tb: '#24292e', ab: '#24292e', sb: '#24292e', border: '#1b1f23', stripText: '#e1e4e8cc' },
+	light: { tb: '#ffffff', ab: '#ffffff', sb: '#ffffff', border: '#e1e4e8', stripText: '#24292ecc' },
+};
+
+const ICONS = [
+	'<path d="M7 3h7l5 5v13H7z M14 3v5h5"/>',
+	'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l6 6"/>',
+	'<circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="8" r="2.2"/><path d="M6 7.2v9.6 M18 10.2c0 4-6 3-11 7"/>',
+	'<path d="M8 5l12 7-12 7z"/>',
+	'<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>',
+];
+
+const PROJECTS = [
+	{
+		name: 'api-server', file: 'server.js', hue: 210, lang: 'JavaScript', branch: 'main',
+		tree: [['src', 0, '▾', 'var(--muted)'], ['routes', 1, '▸', 'var(--muted)'], ['db.js', 1, 'JS', 'var(--js)'], ['server.js', 1, 'JS', 'var(--js)', true], ['package.json', 0, '{}', 'var(--js)'], ['README.md', 0, 'M', '#519aba']],
+		code: [
+			[['k', 'import'], ['p', ' express '], ['k', 'from'], ['s', " 'express'"], ['p', ';']],
+			[['k', 'import'], ['p', ' { '], ['v', 'connect'], ['p', ' } '], ['k', 'from'], ['s', " './db.js'"], ['p', ';']],
+			[],
+			[['k', 'const'], ['v', ' app'], ['p', ' = '], ['f', 'express'], ['p', '();']],
+			[['k', 'const'], ['v', ' port'], ['p', ' = '], ['v', 'process'], ['p', '.'], ['v', 'env'], ['p', '.'], ['v', 'PORT'], ['p', ' ?? '], ['s', '3000'], ['p', ';']],
+			[],
+			[['c', '// Health check for the load balancer']],
+			[['v', 'app'], ['p', '.'], ['f', 'get'], ['p', '('], ['s', "'/health'"], ['p', ', ('], ['v', 'req'], ['p', ', '], ['v', 'res'], ['p', ') => {']],
+			[['p', '  '], ['v', 'res'], ['p', '.'], ['f', 'json'], ['p', '({ '], ['v', 'ok'], ['p', ': '], ['k', 'true'], ['p', ' });']],
+			[['p', '});']],
+			[],
+			[['k', 'await'], ['f', ' connect'], ['p', '();']],
+			[['v', 'app'], ['p', '.'], ['f', 'listen'], ['p', '('], ['v', 'port'], ['p', ');']],
+		],
+	},
+	{
+		name: 'web-app', file: 'App.tsx', hue: 280, lang: 'TypeScript JSX', branch: 'feature/login',
+		tree: [['src', 0, '▾', 'var(--muted)'], ['components', 1, '▸', 'var(--muted)'], ['App.tsx', 1, 'TS', '#519aba', true], ['main.tsx', 1, 'TS', '#519aba'], ['index.html', 0, '<>', '#e37933'], ['vite.config.ts', 0, 'TS', '#519aba']],
+		code: [
+			[['k', 'import'], ['p', ' { '], ['v', 'useState'], ['p', ' } '], ['k', 'from'], ['s', " 'react'"], ['p', ';']],
+			[['k', 'import'], ['t', ' LoginForm'], ['k', ' from'], ['s', " './components/LoginForm'"], ['p', ';']],
+			[],
+			[['k', 'export default function'], ['f', ' App'], ['p', '() {']],
+			[['p', '  '], ['k', 'const'], ['p', ' ['], ['v', 'user'], ['p', ', '], ['f', 'setUser'], ['p', '] = '], ['f', 'useState'], ['p', '('], ['k', 'null'], ['p', ');']],
+			[],
+			[['p', '  '], ['k', 'if'], ['p', ' (!'], ['v', 'user'], ['p', ') {']],
+			[['p', '    '], ['k', 'return'], ['p', ' <'], ['t', 'LoginForm'], ['v', ' onLogin'], ['p', '={'], ['f', 'setUser'], ['p', '} />;']],
+			[['p', '  }']],
+			[],
+			[['p', '  '], ['k', 'return'], ['p', ' <'], ['k', 'h1'], ['p', '>Hello, {'], ['v', 'user'], ['p', '.'], ['v', 'name'], ['p', '}</'], ['k', 'h1'], ['p', '>;']],
+			[['p', '}']],
+		],
+	},
+	{
+		name: 'docs', file: 'getting-started.md', hue: 145, theme: 'light', lang: 'Markdown', branch: 'main',
+		tree: [['guides', 0, '▾', 'var(--muted)'], ['getting-started.md', 1, 'M', '#519aba', true], ['deploy.md', 1, 'M', '#519aba'], ['images', 0, '▸', 'var(--muted)'], ['mkdocs.yml', 0, 'Y', '#a074c4']],
+		code: [
+			[['h', '# Getting started']],
+			[],
+			[['p', 'Install the CLI and log in:']],
+			[],
+			[['s', '```sh']],
+			[['s', 'npm install -g acme-cli']],
+			[['s', 'acme login']],
+			[['s', '```']],
+			[],
+			[['h', '## Next steps']],
+			[],
+			[['p', '- Read the '], ['v', '[deploy guide](deploy.md)']],
+			[['p', '- Join the community chat']],
+		],
+	},
+];
+
+const FEATURES = [
+	{ title: 'Zero setup', text: 'Open a folder and the window is tinted. Nothing to configure.', project: 0 },
+	{ title: 'Same project, same color', text: 'The color comes from the project path, so it never changes.', project: 1 },
+	{ title: 'Fits your theme', text: 'A glassy tint blended over your own theme, dark or light.', project: 2 },
+];
+
+const CAPTIONS = [
+	{ from: 0.4, to: 5.0, html: '<h1>Three VS Code windows open.</h1><p>Which one is which?</p>' },
+	{ from: 5.4, to: 12.6, html: '<h1 class="brand"><img src="../images/icon.png" alt="">Window Tint</h1><p>Every window gets its own glassy tint. Automatically.</p>' },
+	{ from: 13.0, to: 20.0, html: '<h1>Know your window at a glance.</h1>' },
+	{ from: 20.6, to: 25.6, html: '<h1>Want a different color?</h1><p>One command.</p>' },
+	{ from: 25.9, to: 29.9, html: '<h1>Dark theme or light?</h1><p>The tint follows your theme.</p>' },
+];
+
+const PALETTE_TEXT = 'Window Tint: Pick Another Color';
+const SHUFFLE_HUE = 25;
+
+/* ---------- math helpers ---------- */
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const progress = (t, from, to) => clamp((t - from) / (to - from));
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eased = (t, from, to) => ease(progress(t, from, to));
+const mix = (a, b, x) => a + (b - a) * x;
+const fadeWindow = (t, from, to, fade = 0.4) => Math.min(eased(t, from, from + fade), 1 - eased(t, to - fade, to));
+const themeOf = (project) => project.theme ?? 'dark';
+
+/**
+ * The bar colors for a hue on a theme, exactly as the extension computes them
+ * (glass tint over the theme's own color), scaled by `amount` for animation.
+ */
+function glassBars(hue, kind, amount) {
+	const base = THEMES[kind];
+	const palette = TintColor.glassPalette(hue, kind);
+	const bar = (color) => TintColor.mixHex(color, palette.tint, INTENSITY * amount);
+	const edge = TintColor.mixHex(base.border, TintColor.mixHex(bar(base.tb), palette.accent, BORDER_OPACITY), amount);
+	return { tb: bar(base.tb), ab: bar(base.ab), sb: bar(base.sb), border: edge, accent: palette.accent };
+}
+
+function barVars(bars) {
+	return {
+		'--tb': bars.tb, '--ab': bars.ab, '--sb': bars.sb,
+		'--tb-border': bars.border, '--ab-border': bars.border, '--sb-border': bars.border,
+	};
+}
+
+/* ---------- DOM building ---------- */
+function codeLine(tokens, index) {
+	const body = tokens.map(([cls, text]) => `<span class="${cls}">${text.replace(/</g, '&lt;')}</span>`).join('');
+	return `<div><span class="ln">${index + 1}</span>${body}</div>`;
+}
+
+function treeRow([label, depth, icon, color, selected]) {
+	return `<div class="sb-row${selected ? ' sel' : ''}" style="--indent:${depth * 12}px;--icon:${color}"><b>${icon}</b>${label}</div>`;
+}
+
+function windowHtml(project) {
+	return `
+	<div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span class="title">${project.file} - ${project.name} - Visual Studio Code</span></div>
+	<div class="body">
+		<div class="activity">${ICONS.map((path, i) => `<svg viewBox="0 0 24 24" class="${i === 0 ? 'on' : ''}">${path}</svg>`).join('')}</div>
+		<div class="sidebar"><div class="sb-head">EXPLORER</div><div class="sb-proj">${project.name.toUpperCase()}</div>${project.tree.map(treeRow).join('')}</div>
+		<div class="editor">
+			<div class="tabs"><div class="tab">${project.file}</div></div>
+			<div class="code">${project.code.map(codeLine).join('')}</div>
+			<div class="palette"><div class="pal-input"><span class="typed"></span><span class="cursor"></span></div>
+				<div class="pal-item active"><span>${PALETTE_TEXT}</span><span class="hint">recently used</span></div>
+				<div class="pal-item"><span>Window Tint: Remove Tint</span></div></div>
+		</div>
+	</div>
+	<div class="statusbar"><span>⎇ ${project.branch}</span><span>⊗ 0 ⚠ 0</span><span class="right"><span>Ln 12, Col 8</span><span>UTF-8</span><span>${project.lang}</span></span></div>`;
+}
+
+function windowNode(project, kind) {
+	return el('div', `win gh-${kind}`, windowHtml(project));
+}
+
+function build() {
+	const stage = document.getElementById('stage');
+	const caption = el('div', 'caption');
+	const windows = PROJECTS.map((project) => windowNode(project, themeOf(project)));
+	const focusLight = windowNode(PROJECTS[0], 'light');
+	const chips = PROJECTS.map((project) => el('div', 'chip', `<i></i>${project.name}`));
+	const cards = FEATURES.map((f) => el('div', 'card', `<div class="strip"><i></i><i></i><i></i><span>${PROJECTS[f.project].name}</span></div><h2>${f.title}</h2><p>${f.text}</p>`));
+	const end = el('div', '', `<img src="../images/icon.png" alt=""><h1>Window Tint</h1><div class="tag">Know which window is which.</div>
+		<div class="install"><span>ext install </span>yaman-694.window-tint</div><div class="stores">Free on the VS Code Marketplace and Open VSX</div>`);
+	end.id = 'end';
+	[...windows, focusLight, ...chips, ...cards, caption, end].forEach((node) => stage.appendChild(node));
+	return { caption, windows, focusLight, chips, cards, end, glow: document.getElementById('glow').getContext('2d') };
+}
+
+function el(tag, className, html = '') {
+	const node = document.createElement(tag);
+	node.className = className;
+	node.innerHTML = html;
+	return node;
+}
+
+/* ---------- poses ---------- */
+const POSES = {
+	cascade: (i) => ({ x: 330 + 250 * i, y: 270 + 105 * i, s: 1 }),
+	row: (i) => ({ x: 100 + i * 588, y: 410, s: 0.68 }),
+	focus: () => ({ x: 360, y: 250, s: 1.5 }),
+};
+
+function mixPose(a, b, x) {
+	return { x: mix(a.x, b.x, x), y: mix(a.y, b.y, x), s: mix(a.s, b.s, x) };
+}
+
+/* ---------- per-scene state ---------- */
+function windowPose(t, i) {
+	const arrive = eased(t, 0.3 + i * 0.35, 1.3 + i * 0.35);
+	const enter = mixPose({ ...POSES.cascade(i), y: POSES.cascade(i).y + 90 }, POSES.cascade(i), arrive);
+	return mixPose(enter, POSES.row(i), eased(t, 5.2, 6.6));
+}
+
+function windowOpacity(t, i) {
+	const appear = eased(t, 0.3 + i * 0.35, 0.55 + i * 0.35);
+	return appear * (1 - eased(t, 12.4, 13.2));
+}
+
+function tintAmount(t, i) {
+	return eased(t, 7.0 + i * 1.1, 7.8 + i * 1.1);
+}
+
+function applyVars(node, vars) {
+	Object.entries(vars).forEach(([key, value]) => node.style.setProperty(key, value));
+}
+
+function placeWindow(node, pose, opacity) {
+	node.style.transform = `translate(${pose.x}px, ${pose.y}px) scale(${pose.s})`;
+	node.style.opacity = opacity;
+	node.style.display = opacity > 0.001 ? 'flex' : 'none';
+}
+
+function renderRowScene(t, refs) {
+	refs.windows.forEach((node, i) => {
+		const project = PROJECTS[i];
+		const bars = glassBars(project.hue, themeOf(project), tintAmount(t, i));
+		placeWindow(node, windowPose(t, i), windowOpacity(t, i));
+		applyVars(node, barVars(bars));
+		renderChip(t, i, refs.chips[i], bars.accent);
+	});
+}
+
+function renderChip(t, i, chip, accent) {
+	const pose = POSES.row(i);
+	const shown = eased(t, 7.6 + i * 1.1, 8.2 + i * 1.1) * (1 - eased(t, 12.2, 12.8));
+	chip.style.opacity = shown;
+	chip.style.left = `${pose.x + 272 - chip.offsetWidth / 2}px`;
+	chip.style.top = `${pose.y + 520 * pose.s + 34 + (1 - shown) * 16}px`;
+	chip.querySelector('i').style.background = accent;
+}
+
+function renderCards(t, cards) {
+	cards.forEach((card, i) => {
+		const project = PROJECTS[FEATURES[i].project];
+		const kind = themeOf(project);
+		const bars = glassBars(project.hue, kind, 1);
+		const shown = eased(t, 13.3 + i * 0.45, 14.1 + i * 0.45) * (1 - eased(t, 19.6, 20.3));
+		card.style.left = `${120 + i * 580}px`;
+		card.style.opacity = shown;
+		card.style.transform = `translateY(${(1 - shown) * 50}px)`;
+		applyVars(card, { '--tint': bars.tb, '--accent': bars.border, '--strip-text': THEMES[kind].stripText });
+	});
+}
+
+function focusBars(t, kind) {
+	const from = glassBars(PROJECTS[0].hue, kind, 1);
+	const to = glassBars(SHUFFLE_HUE, kind, 1);
+	const x = eased(t, 24.2, 25.0);
+	const blend = (key) => TintColor.mixHex(from[key], to[key], x);
+	return { tb: blend('tb'), ab: blend('ab'), sb: blend('sb'), border: blend('border') };
+}
+
+function renderFocusScene(t, refs) {
+	const visible = t >= 20.3 && t < 30.6;
+	if (!visible) {
+		placeWindow(refs.focusLight, POSES.focus(), 0);
+		return;
+	}
+	const shown = eased(t, 20.4, 21.2) * (1 - eased(t, 29.8, 30.4));
+	const pose = { ...POSES.focus(), s: mix(1.38, 1.5, eased(t, 20.4, 21.2)) };
+	const lightness = eased(t, 26.6, 27.6);
+	placeWindow(refs.windows[0], pose, shown);
+	placeWindow(refs.focusLight, pose, shown * lightness);
+	applyVars(refs.windows[0], barVars(focusBars(t, 'dark')));
+	applyVars(refs.focusLight, barVars(focusBars(t, 'light')));
+	renderPalette(t, refs.windows[0].querySelector('.palette'));
+}
+
+function renderPalette(t, palette) {
+	const open = eased(t, 21.6, 21.85) * (1 - eased(t, 24.0, 24.15));
+	const typed = Math.round(progress(t, 21.95, 23.4) * PALETTE_TEXT.length);
+	palette.style.opacity = open;
+	palette.style.transform = `scale(${mix(0.97, 1, open)})`;
+	palette.querySelector('.typed').textContent = `>${PALETTE_TEXT.slice(0, typed)}`;
+	palette.querySelector('.cursor').style.opacity = Math.floor(t * 2.5) % 2 === 0 ? 1 : 0;
+}
+
+function renderCaption(t, caption) {
+	const active = CAPTIONS.find((c) => t >= c.from && t < c.to);
+	if (!active) {
+		caption.style.opacity = 0;
+		return;
+	}
+	if (caption.dataset.from !== String(active.from)) {
+		caption.innerHTML = active.html;
+		caption.dataset.from = String(active.from);
+	}
+	const shown = fadeWindow(t, active.from, active.to);
+	caption.style.opacity = shown;
+	caption.style.transform = `translateY(${(1 - shown) * 18}px)`;
+}
+
+function renderEnd(t, end) {
+	const shown = eased(t, 30.4, 31.4);
+	end.style.opacity = shown;
+	end.style.transform = `scale(${mix(0.94, 1, shown)})`;
+}
+
+function glowHue(t) {
+	if (t > 30.5) {
+		return 250;
+	}
+	return t < 20 ? PROJECTS[Math.min(2, Math.floor(Math.max(0, t - 7) / 1.1))].hue : SHUFFLE_HUE;
+}
+
+function renderGlow(t, ctx) {
+	const strength = 0.10 * eased(t, 6.8, 8.5) * (1 - eased(t, 29.8, 30.6)) + 0.08 * eased(t, 30.6, 32);
+	const accent = TintColor.glassPalette(glowHue(t), 'dark').accent;
+	const [r, g, b] = TintColor.parseHex(accent);
+	ctx.clearRect(0, 0, 1920, 1080);
+	const gradient = ctx.createRadialGradient(960, 620, 0, 960, 620, 1100);
+	gradient.addColorStop(0, `rgba(${r},${g},${b},${strength})`);
+	gradient.addColorStop(1, 'rgba(0,0,0,0)');
+	ctx.fillStyle = gradient;
+	ctx.fillRect(0, 0, 1920, 1080);
+}
+
+let refs;
+window.renderAt = function renderAt(t) {
+	refs = refs ?? build();
+	renderGlow(t, refs.glow);
+	renderRowScene(t, refs);
+	renderCards(t, refs.cards);
+	renderFocusScene(t, refs);
+	renderCaption(t, refs.caption);
+	renderEnd(t, refs.end);
+};
+window.DURATION = DURATION;
+const startAt = new URLSearchParams(location.search).get('t');
+window.renderAt(startAt ? Number(startAt) : 0);
+</script>
+</body>
+</html>

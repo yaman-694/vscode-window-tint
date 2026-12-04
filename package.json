@@ -1,9 +1,9 @@
 {
   "name": "window-tint",
   "displayName": "Window Tint",
-  "description": "Gives every VS Code window a subtle, near-black color tint so you can tell projects apart.",
+  "description": "Automatically tints every VS Code window with its own glassy project color, blended over your current theme (dark or light), so you always know which window is which.",
   "version": "0.1.0",
-  "publisher": "local",
+  "publisher": "yaman-694",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -13,13 +13,19 @@
     "vscode": "^1.80.0"
   },
   "categories": [
-    "Themes",
-    "Other"
+    "Other",
+    "Visualization"
   ],
   "main": "./extension.js",
   "activationEvents": [
     "onStartupFinished"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
   "contributes": {
     "commands": [
       {
@@ -43,19 +49,12 @@
           "default": true,
           "description": "Tint every window automatically when it opens."
         },
-        "windowTint.saturation": {
+        "windowTint.intensity": {
           "type": "number",
-          "default": 30,
-          "minimum": 0,
-          "maximum": 100,
-          "description": "How much color the tint has (0 = plain gray, 100 = full color)."
-        },
-        "windowTint.lightness": {
-          "type": "number",
-          "default": 15,
+          "default": 22,
           "minimum": 0,
           "maximum": 60,
-          "description": "How light the tint is (0 = black). Keep it low for a dark, near-black tint."
+          "description": "How strongly the project color is blended over your theme's own colors, like tinted glass (0 = theme unchanged)."
         },
         "windowTint.targets": {
           "type": "array",
@@ -77,12 +76,41 @@
         "windowTint.accentBorder": {
           "type": "boolean",
           "default": true,
-          "description": "Draw a thin, brighter line in the tint color on the edges of the tinted parts."
+          "description": "Draw a thin, semi-transparent line in the project color on the edges of the tinted parts."
         }
       }
     }
   },
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "package": "vsce package"
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#16161a",
+    "theme": "dark"
+  },
+  "keywords": [
+    "window",
+    "color",
+    "tint",
+    "workspace",
+    "title bar",
+    "status bar",
+    "multiple windows",
+    "project",
+    "identify"
+  ],
+  "homepage": "https://github.com/yaman-694/vscode-window-tint#readme",
+  "bugs": {
+    "url": "https://github.com/yaman-694/vscode-window-tint/issues"
+  },
+  "pricing": "Free",
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1",
+    "ovsx": "^1.4.0"
   }
 }

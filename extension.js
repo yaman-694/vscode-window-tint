@@ -1,8 +1,9 @@
 'use strict';
 
 const vscode = require('vscode');
-const { hueFor, paletteFor } = require('./src/color');
+const { hueFor, glassPalette } = require('./src/color');
 const { buildColors, mergeColors, withoutOwnedColors, sameColors } = require('./src/tint');
+const { loadActiveTheme } = require('./src/activeTheme');
 
 const HUE_KEY = 'windowTint.hue';
 const CLEARED_KEY = 'windowTint.cleared';
@@ -41,17 +42,17 @@ function currentHue(context, seed) {
 }
 
 /**
+ * The tint for this hue, laid over the active theme's own colors.
+ *
  * @param {number} hue
- * @returns {Record<string, string>}
+ * @returns {Promise<Record<string, string>>}
  */
-function tintColors(hue) {
+async function tintColors(hue) {
 	const settings = tintSettings();
-	const palette = paletteFor(hue, {
-		saturation: settings.get('saturation', 30),
-		lightness: settings.get('lightness', 15),
-	});
-	return buildColors(palette, {
+	const theme = await loadActiveTheme();
+	return buildColors(theme, glassPalette(hue, theme.kind), {
 		targets: settings.get('targets', ['titleBar', 'activityBar', 'statusBar']),
+		intensity: settings.get('intensity', 22),
 		accentBorder: settings.get('accentBorder', true),
 	});
 }
@@ -91,7 +92,7 @@ async function applyTint(context) {
 	if (!seed) {
 		return;
 	}
-	const tint = tintColors(currentHue(context, seed));
+	const tint = await tintColors(currentHue(context, seed));
 	await writeWorkspaceColors(mergeColors(workspaceColors(), tint));
 }
 
@@ -151,7 +152,18 @@ async function clearCommand(context) {
  * @param {vscode.ConfigurationChangeEvent} event
  */
 function onSettingsChanged(context, event) {
-	if (event.affectsConfiguration('windowTint') && shouldTintAutomatically(context)) {
+	if (event.affectsConfiguration('windowTint')) {
+		retint(context);
+	}
+}
+
+/**
+ * Re-applies the tint, for example after a theme switch, unless it is turned off.
+ *
+ * @param {vscode.ExtensionContext} context
+ */
+function retint(context) {
+	if (shouldTintAutomatically(context)) {
 		applyTint(context);
 	}
 }
@@ -165,10 +177,9 @@ function activate(context) {
 		vscode.commands.registerCommand('windowTint.shuffle', () => shuffleCommand(context)),
 		vscode.commands.registerCommand('windowTint.clear', () => clearCommand(context)),
 		vscode.workspace.onDidChangeConfiguration((event) => onSettingsChanged(context, event)),
+		vscode.window.onDidChangeActiveColorTheme(() => retint(context)),
 	);
-	if (shouldTintAutomatically(context)) {
-		applyTint(context);
-	}
+	retint(context);
 }
 
 function deactivate() {}

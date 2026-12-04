@@ -1,0 +1,11 @@
+{
+  "name": "window-tint-promo",
+  "private": true,
+  "description": "Renders the Window Tint icon, README images and promo video.",
+  "scripts": {
+    "render": "node render.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  }
+}

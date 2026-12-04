@@ -1,2 +1,7 @@
 test/**
+promo/**
+media/**
+images/demo.gif
 .gitignore
+.github/**
+package-lock.json
