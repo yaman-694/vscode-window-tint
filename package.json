@@ -1,0 +1,88 @@
+{
+  "name": "window-tint",
+  "displayName": "Window Tint",
+  "description": "Gives every VS Code window a subtle, near-black color tint so you can tell projects apart.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yaman-694/vscode-window-tint.git"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "windowTint.apply",
+        "title": "Window Tint: Apply Tint"
+      },
+      {
+        "command": "windowTint.shuffle",
+        "title": "Window Tint: Pick Another Color"
+      },
+      {
+        "command": "windowTint.clear",
+        "title": "Window Tint: Remove Tint"
+      }
+    ],
+    "configuration": {
+      "title": "Window Tint",
+      "properties": {
+        "windowTint.automatic": {
+          "type": "boolean",
+          "default": true,
+          "description": "Tint every window automatically when it opens."
+        },
+        "windowTint.saturation": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "How much color the tint has (0 = plain gray, 100 = full color)."
+        },
+        "windowTint.lightness": {
+          "type": "number",
+          "default": 15,
+          "minimum": 0,
+          "maximum": 60,
+          "description": "How light the tint is (0 = black). Keep it low for a dark, near-black tint."
+        },
+        "windowTint.targets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "titleBar",
+              "activityBar",
+              "statusBar"
+            ]
+          },
+          "default": [
+            "titleBar",
+            "activityBar",
+            "statusBar"
+          ],
+          "description": "Which parts of the window get the tint."
+        },
+        "windowTint.accentBorder": {
+          "type": "boolean",
+          "default": true,
+          "description": "Draw a thin, brighter line in the tint color on the edges of the tinted parts."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
